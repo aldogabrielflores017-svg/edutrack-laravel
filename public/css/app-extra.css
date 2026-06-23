@@ -214,3 +214,12 @@
     background: #dc2626;
     color: #fff;
 }
+.stat-link {
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-link:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(37,99,235,0.18);
+}

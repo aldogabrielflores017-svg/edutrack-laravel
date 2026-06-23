@@ -11,15 +11,33 @@ class CalificacionController extends Controller
 {
     public function index()
     {
-        $calificaciones = Calificacion::with(['estudiante', 'materia'])->get();
+        $usuario = auth()->user();
+
+        if ($usuario->rol === 'estudiante') {
+            $calificaciones = Calificacion::with(['estudiante', 'materia'])
+                ->where('id_estudiante', $usuario->id_usuario)
+                ->get();
+        } else {
+            $calificaciones = Calificacion::with(['estudiante', 'materia'])
+                ->whereHas('materia', function($q) use ($usuario) {
+                    $q->where('id_institucion', $usuario->id_institucion);
+                })->get();
+        }
+
         return view('calificaciones.index', compact('calificaciones'));
     }
 
     public function create()
     {
-        $estudiantes = User::where('rol', 'estudiante')->get();
-        $materias = Materia::all();
-        return view('calificaciones.create', compact('estudiantes', 'materias'));
+        $usuario = auth()->user();
+        $estudiantes = User::where('rol', 'estudiante')
+            ->where('id_institucion', $usuario->id_institucion)
+            ->get();
+        $materias = Materia::where('id_institucion', $usuario->id_institucion)
+            ->where('nombre', '!=', 'Recreo')
+            ->get();
+        $tipo = $usuario->id_institucion == 1 ? 'Examen' : 'Parcial';
+        return view('calificaciones.create', compact('estudiantes', 'materias', 'tipo'));
     }
 
     public function store(Request $request)
@@ -39,10 +57,10 @@ class CalificacionController extends Controller
         $estudiante = User::firstOrCreate(
             ['nombre' => $nombre, 'apellido' => $apellido, 'rol' => 'estudiante'],
             [
-                'email' => strtolower($nombre . '.' . $apellido . rand(1,999)) . '@edutrack.com',
+                'email' => strtolower($nombre . '.' . $apellido . rand(1,999)) . '@edutrack.edu.bo',
                 'contrasena' => '1234',
                 'rol' => 'estudiante',
-                'id_institucion' => 1,
+                'id_institucion' => auth()->user()->id_institucion,
             ]
         );
 
@@ -59,9 +77,15 @@ class CalificacionController extends Controller
 
     public function edit(Calificacion $calificacion)
     {
-        $estudiantes = User::where('rol', 'estudiante')->get();
-        $materias = Materia::all();
-        return view('calificaciones.edit', compact('calificacion', 'estudiantes', 'materias'));
+        $usuario = auth()->user();
+        $estudiantes = User::where('rol', 'estudiante')
+            ->where('id_institucion', $usuario->id_institucion)
+            ->get();
+        $materias = Materia::where('id_institucion', $usuario->id_institucion)
+            ->where('nombre', '!=', 'Recreo')
+            ->get();
+        $tipo = $usuario->id_institucion == 1 ? 'Examen' : 'Parcial';
+        return view('calificaciones.edit', compact('calificacion', 'estudiantes', 'materias', 'tipo'));
     }
 
     public function update(Request $request, Calificacion $calificacion)

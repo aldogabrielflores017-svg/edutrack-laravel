@@ -14,12 +14,29 @@ class DashboardController extends Controller
     {
         $usuario = Auth::user();
 
-        $stats = [
-            'total_usuarios'       => User::count(),
-            'total_calificaciones' => Calificacion::count(),
-            'total_asistencias'    => Asistencia::count(),
-            'total_tareas'         => Tarea::count(),
-        ];
+        if ($usuario->rol === 'estudiante') {
+            $stats = [
+                'total_calificaciones' => Calificacion::where('id_estudiante', $usuario->id_usuario)->count(),
+                'total_tareas'         => Tarea::whereHas('materia', function($q) use ($usuario) {
+                    $q->where('id_institucion', $usuario->id_institucion);
+                })->count(),
+                'total_asistencias'    => Asistencia::where('id_estudiante', $usuario->id_usuario)->count(),
+                'total_usuarios'       => User::where('id_institucion', $usuario->id_institucion)->count(),
+            ];
+        } else {
+            $stats = [
+                'total_calificaciones' => Calificacion::whereHas('materia', function($q) use ($usuario) {
+                    $q->where('id_institucion', $usuario->id_institucion);
+                })->count(),
+                'total_tareas' => Tarea::whereHas('materia', function($q) use ($usuario) {
+                    $q->where('id_institucion', $usuario->id_institucion);
+                })->count(),
+                'total_asistencias' => Asistencia::whereHas('materia', function($q) use ($usuario) {
+                    $q->where('id_institucion', $usuario->id_institucion);
+                })->count(),
+                'total_usuarios' => User::where('id_institucion', $usuario->id_institucion)->count(),
+            ];
+        }
 
         return view('dashboard', compact('usuario', 'stats'));
     }

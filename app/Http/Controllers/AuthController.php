@@ -52,11 +52,22 @@ class AuthController extends Controller
         $data = $request->validate([
             'nombre' => ['required', 'string', 'max:100'],
             'apellido' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:100', 'unique:usuarios,email'],
             'contrasena' => ['required', 'string', 'min:4'],
             'rol' => ['required', 'in:estudiante,docente,administrador'],
             'id_institucion' => ['required', 'exists:instituciones,id_institucion'],
         ]);
+
+        $base = strtolower($data['nombre'] . '.' . $data['apellido']);
+        $base = preg_replace('/[^a-z0-9.]/', '', $base);
+        $email = $base . '@edutrack.edu.bo';
+
+        $contador = 1;
+        while (User::where('email', $email)->exists()) {
+            $email = $base . $contador . '@edutrack.edu.bo';
+            $contador++;
+        }
+
+        $data['email'] = $email;
 
         $usuario = User::create($data);
 

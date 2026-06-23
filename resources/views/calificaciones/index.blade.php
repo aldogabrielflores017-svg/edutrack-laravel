@@ -2,7 +2,9 @@
 <div class="dashboard-wrapper">
     <div class="dashboard-header">
         <h1>Calificaciones</h1>
+        @if(auth()->user()->rol != 'estudiante')
         <a href="{{ route('calificaciones.create') }}" class="btn btn-primary">+ Nueva calificación</a>
+        @endif
     </div>
 
     @if(session('success'))
@@ -11,32 +13,42 @@
         </div>
     @endif
 
+    @php $tipo = auth()->user()->id_institucion == 1 ? 'Examen' : 'Parcial'; @endphp
+
     <table class="edu-table">
         <thead>
             <tr>
+                @if(auth()->user()->rol != 'estudiante')
                 <th>Estudiante</th>
+                @endif
                 <th>Materia</th>
-                <th>Parcial</th>
+                <th>{{ $tipo }}</th>
                 <th>Nota</th>
                 <th>Fecha</th>
+                @if(auth()->user()->rol != 'estudiante')
                 <th>Acciones</th>
+                @endif
             </tr>
         </thead>
         <tbody>
             @foreach($calificaciones as $c)
             <tr>
+                @if(auth()->user()->rol != 'estudiante')
                 <td>{{ $c->estudiante->nombre }} {{ $c->estudiante->apellido }}</td>
+                @endif
                 <td>{{ $c->materia->nombre }}</td>
-                <td>{{ $c->parcial }}</td>
+                <td>{{ $tipo }} {{ $c->parcial }}</td>
                 <td>{{ $c->nota }}</td>
                 <td>{{ $c->fecha }}</td>
+                @if(auth()->user()->rol != 'estudiante')
                 <td>
-                    <a href="{{ route('calificaciones.edit', $c->id_calificacion) }}">Editar</a>
+                    <a href="{{ route('calificaciones.edit', $c->id_calificacion) }}" class="btn-edit">Editar</a>
                     <form method="POST" action="{{ route('calificaciones.destroy', $c->id_calificacion) }}" style="display:inline;">
                         @csrf @method('DELETE')
-                        <button type="submit" onclick="return confirm('¿Eliminar?')">Eliminar</button>
+                        <button type="submit" class="btn-delete" onclick="return confirm('¿Eliminar?')">Eliminar</button>
                     </form>
                 </td>
+                @endif
             </tr>
             @endforeach
         </tbody>

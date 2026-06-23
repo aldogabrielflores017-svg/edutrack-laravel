@@ -10,5 +10,5 @@ class Institucion extends Model
     protected $primaryKey = 'id_institucion';
     public $timestamps = false;
 
-    protected $fillable = ['nombre', 'direccion', 'telefono', 'email'];
+    protected $fillable = ['nombre', 'departamento', 'direccion', 'telefono', 'email'];
 }

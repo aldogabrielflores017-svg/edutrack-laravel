@@ -32,12 +32,12 @@
         </div>
 
         <div class="form-row">
-            <label>Parcial</label>
+            <label>{{ $tipo }}</label>
             <select name="parcial" required>
-                <option value="" disabled selected>Selecciona el parcial</option>
-                <option value="1">Parcial 1</option>
-                <option value="2">Parcial 2</option>
-                <option value="3">Parcial 3</option>
+                <option value="" disabled selected>Selecciona el {{ $tipo }}</option>
+                <option value="1">{{ $tipo }} 1</option>
+                <option value="2">{{ $tipo }} 2</option>
+                <option value="3">{{ $tipo }} 3</option>
             </select>
         </div>
 

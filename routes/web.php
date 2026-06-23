@@ -4,6 +4,12 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CalificacionController;
 use App\Http\Controllers\TareaController;
+use App\Http\Controllers\AsistenciaController;
+use App\Http\Controllers\EntregaController;
+use App\Http\Controllers\HorarioController;
+use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\InscripcionController;
+use App\Http\Controllers\ReporteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -28,4 +34,25 @@ Route::middleware('auth')->group(function () {
     Route::resource('tareas', TareaController::class)
         ->except(['show'])
         ->parameters(['tareas' => 'tarea']);
+
+    Route::get('/asistencias', [AsistenciaController::class, 'index'])->name('asistencias.index');
+    Route::get('/asistencias/nueva', [AsistenciaController::class, 'create'])->name('asistencias.create');
+    Route::post('/asistencias/cargar', [AsistenciaController::class, 'cargarEstudiantes'])->name('asistencias.cargar');
+    Route::post('/asistencias', [AsistenciaController::class, 'store'])->name('asistencias.store');
+    Route::delete('/asistencias/{asistencia}', [AsistenciaController::class, 'destroy'])->name('asistencias.destroy');
+
+    Route::post('/tareas/{tarea}/entrega', [EntregaController::class, 'store'])->name('entregas.store');
+    Route::delete('/tareas/{tarea}/entrega', [EntregaController::class, 'destroy'])->name('entregas.destroy');
+
+    Route::get('/horario', [HorarioController::class, 'index'])->name('horario.index');
+
+    Route::resource('usuarios', UsuarioController::class)
+        ->except(['show'])
+        ->parameters(['usuarios' => 'usuario']);
+
+    Route::get('/inscripciones', [InscripcionController::class, 'index'])->name('inscripciones.index');
+    Route::post('/inscripciones', [InscripcionController::class, 'store'])->name('inscripciones.store');
+    Route::delete('/inscripciones', [InscripcionController::class, 'destroy'])->name('inscripciones.destroy');
+
+    Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
 });
