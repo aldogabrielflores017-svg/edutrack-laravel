@@ -13,6 +13,21 @@
         </div>
     @endif
 
+    <form method="GET" action="{{ route('asistencias.index') }}" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+        @if(auth()->user()->rol != 'estudiante')
+        <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Buscar estudiante" style="padding:10px;">
+        @endif
+        <select name="materia" style="padding:10px;">
+            <option value="">Todas las materias</option>
+            @foreach($materias as $m)
+            <option value="{{ $m->id_materia }}" @selected(request('materia') == $m->id_materia)>{{ $m->nombre }}</option>
+            @endforeach
+        </select>
+        <input type="date" name="fecha" value="{{ request('fecha') }}" style="padding:10px;">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a href="{{ route('asistencias.index') }}" class="btn-edit">Limpiar</a>
+    </form>
+
     <table class="edu-table">
         <thead>
             <tr>
@@ -56,6 +71,10 @@
             @endforeach
         </tbody>
     </table>
+
+    @if($asistencias->isEmpty())
+        <p>No se encontraron asistencias.</p>
+    @endif
 
     <br>
     <a href="{{ route('dashboard') }}">← Volver al panel</a>

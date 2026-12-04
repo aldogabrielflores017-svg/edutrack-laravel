@@ -11,8 +11,12 @@ class HorarioController extends Controller
     {
         $usuario = Auth::user();
 
+        // El docente solo ve el horario de sus materias
         $materias = Materia::where('id_institucion', $usuario->id_institucion)
             ->whereNotNull('dia')
+            ->when($usuario->rol === 'docente', function($q) use ($usuario) {
+                $q->where('id_docente', $usuario->id_usuario);
+            })
             ->get();
 
         $dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];

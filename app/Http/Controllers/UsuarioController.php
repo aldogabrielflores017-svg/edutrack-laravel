@@ -3,40 +3,50 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Models\Institucion;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class UsuarioController extends Controller
 {
+    // Docentes y estudiantes no pueden gestionar usuarios
+    private function soloAdmin()
+    {
+        abort_if(in_array(auth()->user()->rol, ['docente', 'estudiante']), 403);
+    }
+
+    // El admin solo toca usuarios de su institución
+    private function verificarUsuario(User $usuario)
+    {
+        $this->soloAdmin();
+        abort_unless($usuario->id_institucion == auth()->user()->id_institucion, 403);
+    }
+
     public function index()
     {
-        $usuario = auth()->user();
+        $this->soloAdmin();
+        $id = auth()->user()->id_institucion;
 
-        $estudiantes = User::where('rol', 'estudiante')
-            ->where('id_institucion', $usuario->id_institucion)
-            ->get();
-
-        $docentes = User::where('rol', 'docente')
-            ->where('id_institucion', $usuario->id_institucion)
-            ->get();
+        $estudiantes = User::where('rol', 'estudiante')->where('id_institucion', $id)->get();
+        $docentes = User::where('rol', 'docente')->where('id_institucion', $id)->get();
 
         return view('usuarios.index', compact('estudiantes', 'docentes'));
     }
 
     public function create()
     {
+        $this->soloAdmin();
         return view('usuarios.create');
     }
 
     public function store(Request $request)
     {
-        $usuario = auth()->user();
+        $this->soloAdmin();
 
         $data = $request->validate([
-            'nombre'   => 'required|string|max:100',
-            'apellido' => 'required|string|max:100',
+            'nombre'     => 'required|string|max:100',
+            'apellido'   => 'required|string|max:100',
             'contrasena' => 'required|string|min:4',
-            'rol'      => 'required|in:estudiante,docente',
+            'rol'        => 'required|in:estudiante,docente',
         ]);
 
         $base = strtolower($data['nombre'] . '.' . $data['apellido']);
@@ -50,7 +60,7 @@ class UsuarioController extends Controller
         }
 
         $data['email'] = $email;
-        $data['id_institucion'] = $usuario->id_institucion;
+        $data['id_institucion'] = auth()->user()->id_institucion;
 
         User::create($data);
 
@@ -59,11 +69,14 @@ class UsuarioController extends Controller
 
     public function edit(User $usuario)
     {
+        $this->verificarUsuario($usuario);
         return view('usuarios.edit', compact('usuario'));
     }
 
     public function update(Request $request, User $usuario)
     {
+        $this->verificarUsuario($usuario);
+
         $request->validate([
             'nombre'   => 'required|string|max:100',
             'apellido' => 'required|string|max:100',
@@ -77,7 +90,15 @@ class UsuarioController extends Controller
 
     public function destroy(User $usuario)
     {
-        $usuario->delete();
+        $this->verificarUsuario($usuario);
+
+        try {
+            $usuario->delete();
+        } catch (QueryException $e) {
+            return redirect()->route('usuarios.index')
+                ->with('success', 'No se puede eliminar: este usuario tiene registros.');
+        }
+
         return redirect()->route('usuarios.index')->with('success', 'Usuario eliminado.');
     }
 }

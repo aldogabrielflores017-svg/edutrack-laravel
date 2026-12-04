@@ -10,6 +10,7 @@ use App\Http\Controllers\HorarioController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\MateriaController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -43,6 +44,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/tareas/{tarea}/entrega', [EntregaController::class, 'store'])->name('entregas.store');
     Route::delete('/tareas/{tarea}/entrega', [EntregaController::class, 'destroy'])->name('entregas.destroy');
+    Route::post('/tareas/{tarea}/nota/{estudiante}', [EntregaController::class, 'calificar'])->name('entregas.calificar');
 
     Route::get('/horario', [HorarioController::class, 'index'])->name('horario.index');
 
@@ -55,4 +57,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/inscripciones', [InscripcionController::class, 'destroy'])->name('inscripciones.destroy');
 
     Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+
+    Route::get('/materias', [MateriaController::class, 'index'])->name('materias.index');
+    Route::post('/materias', [MateriaController::class, 'store'])->name('materias.store');
+    Route::post('/materias/{materia}/cerrar', [MateriaController::class, 'cerrar'])->name('materias.cerrar');
+    Route::post('/materias/{materia}/reabrir', [MateriaController::class, 'reabrir'])->name('materias.reabrir');
 });

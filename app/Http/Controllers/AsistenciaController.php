@@ -9,33 +9,54 @@ use Illuminate\Http\Request;
 
 class AsistenciaController extends Controller
 {
-    public function index()
+    // El docente solo ve sus materias; los demás ven las de su institución
+    private function misMaterias()
     {
         $usuario = auth()->user();
 
-        if ($usuario->rol === 'estudiante') {
-            $asistencias = Asistencia::with('materia')
-                ->where('id_estudiante', $usuario->id_usuario)
-                ->orderBy('fecha', 'desc')
-                ->get();
-        } else {
-            $asistencias = Asistencia::with(['estudiante', 'materia'])
-                ->whereHas('materia', function ($q) use ($usuario) {
-                    $q->where('id_institucion', $usuario->id_institucion);
-                })
-                ->orderBy('fecha', 'desc')
-                ->get();
-        }
+        return Materia::where('id_institucion', $usuario->id_institucion)
+            ->where('nombre', '!=', 'Recreo')
+            ->when($usuario->rol === 'docente', function($q) use ($usuario) {
+                $q->where('id_docente', $usuario->id_usuario);
+            })
+            ->get();
+    }
 
-        return view('asistencias.index', compact('asistencias'));
+    private function verificarMateria($idMateria)
+    {
+        abort_unless($this->misMaterias()->contains('id_materia', $idMateria), 403);
+    }
+
+    public function index(Request $request)
+    {
+        $usuario = auth()->user();
+        $materias = $this->misMaterias();
+
+        $asistencias = Asistencia::with(['estudiante', 'materia'])
+            ->whereIn('id_materia', $materias->pluck('id_materia'))
+            ->when($usuario->rol === 'estudiante', function($q) use ($usuario) {
+                $q->where('id_estudiante', $usuario->id_usuario);
+            })
+            ->when($request->buscar, function($q, $texto) {
+                $q->whereHas('estudiante', function($e) use ($texto) {
+                    $e->whereRaw("CONCAT(nombre, ' ', apellido) LIKE ?", ["%{$texto}%"]);
+                });
+            })
+            ->when($request->materia, function($q, $materia) {
+                $q->where('id_materia', $materia);
+            })
+            ->when($request->fecha, function($q, $fecha) {
+                $q->whereDate('fecha', $fecha);
+            })
+            ->orderBy('fecha', 'desc')
+            ->get();
+
+        return view('asistencias.index', compact('asistencias', 'materias'));
     }
 
     public function create()
     {
-        $usuario = auth()->user();
-        $materias = Materia::where('id_institucion', $usuario->id_institucion)
-            ->where('nombre', '!=', 'Recreo')
-            ->get();
+        $materias = $this->misMaterias();
         return view('asistencias.create', compact('materias'));
     }
 
@@ -46,10 +67,10 @@ class AsistenciaController extends Controller
             'fecha' => 'required|date',
         ]);
 
-        $usuario = auth()->user();
+        $this->verificarMateria($request->id_materia);
 
         $estudiantes = User::where('rol', 'estudiante')
-            ->where('id_institucion', $usuario->id_institucion)
+            ->where('id_institucion', auth()->user()->id_institucion)
             ->get();
 
         $materia = Materia::find($request->id_materia);
@@ -69,6 +90,8 @@ class AsistenciaController extends Controller
             'estados' => 'required|array',
         ]);
 
+        $this->verificarMateria($request->id_materia);
+
         foreach ($request->estados as $id_estudiante => $estado) {
             Asistencia::updateOrCreate(
                 [
@@ -87,6 +110,7 @@ class AsistenciaController extends Controller
 
     public function destroy(Asistencia $asistencia)
     {
+        $this->verificarMateria($asistencia->id_materia);
         $asistencia->delete();
         return redirect()->route('asistencias.index')->with('success', 'Registro eliminado.');
     }

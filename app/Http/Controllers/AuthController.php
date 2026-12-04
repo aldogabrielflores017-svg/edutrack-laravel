@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\Institucion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -54,8 +53,21 @@ class AuthController extends Controller
             'apellido' => ['required', 'string', 'max:100'],
             'contrasena' => ['required', 'string', 'min:4'],
             'rol' => ['required', 'in:estudiante,docente,administrador'],
-            'id_institucion' => ['required', 'exists:instituciones,id_institucion'],
+            'departamento' => ['required', 'string', 'max:50'],
+            'institucion' => ['required', 'string', 'max:100'],
         ]);
+
+        $institucion = Institucion::firstOrCreate([
+            'nombre' => trim($data['institucion']),
+            'departamento' => $data['departamento'],
+        ]);
+
+        // Solo un administrador por institución
+        if ($data['rol'] === 'administrador' && User::where('id_institucion', $institucion->id_institucion)->where('rol', 'administrador')->exists()) {
+            throw ValidationException::withMessages([
+                'rol' => 'Esta institución ya tiene un administrador.',
+            ]);
+        }
 
         $base = strtolower($data['nombre'] . '.' . $data['apellido']);
         $base = preg_replace('/[^a-z0-9.]/', '', $base);
@@ -68,6 +80,8 @@ class AuthController extends Controller
         }
 
         $data['email'] = $email;
+        $data['id_institucion'] = $institucion->id_institucion;
+        unset($data['institucion'], $data['departamento']);
 
         $usuario = User::create($data);
 
@@ -86,4 +100,4 @@ class AuthController extends Controller
 
         return redirect()->route('home');
     }
-}
+}   

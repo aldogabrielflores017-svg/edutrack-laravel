@@ -23,6 +23,10 @@
             <div class="stat-label">Mi Horario</div>
         </a>
         @if($usuario->rol === 'administrador')
+        <a href="{{ route('materias.index') }}" class="stat-card stat-link">
+            <div class="stat-number">📚</div>
+            <div class="stat-label">Materias</div>
+        </a>
         <a href="{{ route('usuarios.index') }}" class="stat-card stat-link">
             <div class="stat-number">{{ $stats['total_usuarios'] }}</div>
             <div class="stat-label">Usuarios registrados</div>
